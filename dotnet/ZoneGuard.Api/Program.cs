@@ -1,23 +1,32 @@
+using ZoneGuard.Api.Services;
+using ZoneGuard.Api.Vision;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddSingleton<ZoneStore>();
+builder.Services.AddSingleton(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    string modelPath = Path.Combine(AppContext.BaseDirectory, "Models", "yolo26n.onnx");
+    float conf = config.GetValue("ZoneGuard:ConfidenceThreshold", 0.40f);
+    return new Yolo26Detector(modelPath, conf);
+});
+
+builder.Services.AddSingleton<VideoPipelineService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<VideoPipelineService>());
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
-
+app.UseStaticFiles();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();

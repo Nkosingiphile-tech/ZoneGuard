@@ -33,7 +33,7 @@ public sealed class Yolo26Detector : IDisposable
 
         _confidenceThreshold = confidenceThreshold;
 
-        var options = new SessionOptions
+        var options = new Microsoft.ML.OnnxRuntime.SessionOptions
         {
             GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL
         };
