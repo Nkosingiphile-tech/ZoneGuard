@@ -1,5 +1,7 @@
 ﻿using System.Text;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ZoneGuard.Api.Data;
 using ZoneGuard.Api.Services;
 using ZoneGuard.Core.Models;
 
@@ -9,28 +11,56 @@ namespace ZoneGuard.Api.Controllers;
 [Route("api/[controller]")]
 public class StreamController(
     VideoPipelineService pipeline,
-    ZoneStore zoneStore) : ControllerBase
+    ZoneStore zoneStore,
+    ZoneGuardDbContext db) : ControllerBase
 {
     [HttpGet("status")]
-    public IActionResult GetStatus() => Ok(new
+    public async Task<IActionResult> GetStatus(CancellationToken ct)
     {
-        status = pipeline.StatusMessage,
-        fps = pipeline.CurrentFps,
-        activeTracks = pipeline.ActiveTrackCount,
-        zones = zoneStore.GetNormalizedZones(),
-        recentBreaches = pipeline.GetRecentBreaches()
-    });
+        var recentBreaches = await db.BreachEvents
+            .AsNoTracking()
+            .OrderByDescending(b => b.TimestampUtc)
+            .Take(30)
+            .ToListAsync(ct);
+
+        return Ok(new
+        {
+            status = pipeline.StatusMessage,
+            fps = pipeline.CurrentFps,
+            activeTracks = pipeline.ActiveTrackCount,
+            zones = zoneStore.GetNormalizedZones(),
+            recentBreaches
+        });
+    }
 
     [HttpPut("zones")]
-    public IActionResult UpdateZones([FromBody] List<ZoneDefinition> zones)
+    public async Task<IActionResult> UpdateZones(
+        [FromBody] List<ZoneDefinition> zones,
+        CancellationToken ct)
     {
+        var existing = await db.Zones.ToListAsync(ct);
+        db.Zones.RemoveRange(existing);
+
+        foreach (var z in zones)
+            db.Zones.Add(ZoneConfigEntity.FromDomain(z));
+
+        await db.SaveChangesAsync(ct);
         zoneStore.ReplaceZones(zones);
+
         return Ok(new { updated = zones.Count });
     }
 
-    /// <summary>
-    /// Streams annotated video frames as live MJPEG directly into an &lt;img&gt; tag or browser tab.
-    /// </summary>
+    [HttpPost("breaches/{id:long}/acknowledge")]
+    public async Task<IActionResult> AcknowledgeBreach(long id, CancellationToken ct)
+    {
+        var breach = await db.BreachEvents.FindAsync([id], ct);
+        if (breach is null) return NotFound();
+
+        breach.IsAcknowledged = true;
+        await db.SaveChangesAsync(ct);
+        return Ok(new { breach.Id, breach.IsAcknowledged });
+    }
+
     [HttpGet("live")]
     public async Task LiveStream(CancellationToken ct)
     {
@@ -53,12 +83,11 @@ public class StreamController(
                     await Response.Body.FlushAsync(ct);
                 }
 
-                await Task.Delay(33, ct); // ~30 FPS stream ceiling
+                await Task.Delay(33, ct);
             }
         }
         catch (OperationCanceledException)
         {
-            // Browser closed the stream cleanly
         }
     }
 }

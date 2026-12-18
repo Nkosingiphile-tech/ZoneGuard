@@ -1,6 +1,8 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics;
+﻿using System.Diagnostics;
+using Microsoft.AspNetCore.SignalR;
 using OpenCvSharp;
+using ZoneGuard.Api.Data;
+using ZoneGuard.Api.Hubs;
 using ZoneGuard.Api.Vision;
 using ZoneGuard.Core.Engine;
 using ZoneGuard.Core.Geometry;
@@ -9,20 +11,17 @@ using ZoneGuard.Core.Tracking;
 
 namespace ZoneGuard.Api.Services;
 
-public sealed record BreachRecord(
-    BreachEvent Event,
-    string SnapshotUrl);
-
 public sealed class VideoPipelineService(
     Yolo26Detector detector,
     ZoneStore zoneStore,
+    IServiceScopeFactory scopeFactory,
+    IHubContext<BreachHub> hub,
     IConfiguration config,
     IWebHostEnvironment env,
     ILogger<VideoPipelineService> logger) : BackgroundService
 {
     private readonly IouTracker _tracker = new(iouThreshold: 0.30f, maxMissedFrames: 10);
     private readonly BreachEvaluator _evaluator = new(tripwireCooldown: TimeSpan.FromSeconds(5));
-    private readonly ConcurrentQueue<BreachRecord> _recentBreaches = new();
 
     private byte[]? _latestJpegFrame;
     private double _currentFps;
@@ -33,12 +32,11 @@ public sealed class VideoPipelineService(
     public double CurrentFps => _currentFps;
     public int ActiveTrackCount => _activeTrackCount;
     public string StatusMessage => _statusMessage;
-    public IReadOnlyList<BreachRecord> GetRecentBreaches() => _recentBreaches.Reverse().ToList();
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        Task.Run(() => RunCaptureLoop(stoppingToken), stoppingToken);
+        Task.Run(() => RunCaptureLoopAsync(stoppingToken), stoppingToken);
 
-    private void RunCaptureLoop(CancellationToken ct)
+    private async Task RunCaptureLoopAsync(CancellationToken ct)
     {
         string source = config["ZoneGuard:VideoSource"] ?? "0";
         string snapshotsDir = Path.Combine(
@@ -53,11 +51,11 @@ public sealed class VideoPipelineService(
             {
                 _statusMessage = $"Unable to open video source '{source}'. Retrying in 3s...";
                 logger.LogWarning("{Status}", _statusMessage);
-                ct.WaitHandle.WaitOne(3000);
+                await Task.Delay(3000, ct);
                 continue;
             }
 
-            _statusMessage = $"Streaming from '{source}'";
+            _statusMessage = $"Streaming from '{Path.GetFileName(source)}'";
             logger.LogInformation("ZoneGuard video pipeline started on source: {Source}", source);
 
             using var frame = new Mat();
@@ -70,7 +68,6 @@ public sealed class VideoPipelineService(
                 {
                     if (isVideoFile)
                     {
-                        // Loop local MP4 test videos seamlessly
                         capture.Set(VideoCaptureProperties.PosFrames, 0);
                         continue;
                     }
@@ -86,21 +83,20 @@ public sealed class VideoPipelineService(
 
                 _activeTrackCount = tracks.Count(t => t.MissedFrames == 0);
 
-                // Save cropped evidence snapshots for any newly triggered breaches
                 foreach (var breach in breaches)
                 {
                     var matchingTrack = tracks.FirstOrDefault(t => t.TrackId == breach.TrackId);
                     string snapshotUrl = SaveBreachSnapshot(frame, matchingTrack?.Box, breach, snapshotsDir);
-                    _recentBreaches.Enqueue(new BreachRecord(breach, snapshotUrl));
-                    while (_recentBreaches.Count > 50)
-                        _recentBreaches.TryDequeue(out _);
+
+                    var entity = await PersistBreachAsync(breach, snapshotUrl, ct);
+
+                    await hub.Clients.All.SendAsync("BreachDetected", entity, ct);
 
                     logger.LogWarning(
                         "ZONE BREACH [{Zone}] Track #{TrackId} ({Label}) dwell={Dwell}s -> {Snapshot}",
                         breach.ZoneName, breach.TrackId, breach.Label, breach.DwellSeconds, snapshotUrl);
                 }
 
-                // Draw live visual overlays onto a working copy
                 using var annotated = frame.Clone();
                 DrawOverlays(annotated, tracks, scaledZones, _currentFps);
 
@@ -118,13 +114,48 @@ public sealed class VideoPipelineService(
                     _currentFps = Math.Round(frameCount / sw.Elapsed.TotalSeconds, 1);
                     frameCount = 0;
                     sw.Restart();
+
+                    await hub.Clients.All.SendAsync("TelemetryUpdated", new
+                    {
+                        fps = _currentFps,
+                        activeTracks = _activeTrackCount,
+                        status = _statusMessage
+                    }, ct);
                 }
 
-                // Keep MP4 playback readable instead of racing at 100+ FPS
                 if (isVideoFile)
-                    ct.WaitHandle.WaitOne(15);
+                    await Task.Delay(15, ct);
             }
         }
+    }
+
+    private async Task<BreachEventEntity> PersistBreachAsync(
+        BreachEvent breach,
+        string snapshotUrl,
+        CancellationToken ct)
+    {
+        var entity = new BreachEventEntity
+        {
+            ZoneId = breach.ZoneId,
+            ZoneName = breach.ZoneName,
+            ZoneType = breach.ZoneType.ToString(),
+            TrackId = breach.TrackId,
+            Label = breach.Label,
+            Confidence = breach.Confidence,
+            DwellSeconds = breach.DwellSeconds,
+            LocationX = breach.Location.X,
+            LocationY = breach.Location.Y,
+            SnapshotUrl = snapshotUrl,
+            TimestampUtc = breach.TimestampUtc,
+            IsAcknowledged = false
+        };
+
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ZoneGuardDbContext>();
+        db.BreachEvents.Add(entity);
+        await db.SaveChangesAsync(ct);
+
+        return entity;
     }
 
     private static VideoCapture OpenCapture(string source, out bool isVideoFile)
@@ -149,7 +180,6 @@ public sealed class VideoPipelineService(
         IReadOnlyList<ZoneDefinition> zones,
         double fps)
     {
-        // Draw translucent polygon zones and tripwires
         using var overlay = canvas.Clone();
         foreach (var zone in zones)
         {
@@ -172,7 +202,6 @@ public sealed class VideoPipelineService(
         }
         Cv2.AddWeighted(overlay, 0.18, canvas, 0.82, 0, canvas);
 
-        // Draw tracked bounding boxes + ground foot points
         foreach (var track in tracks.Where(t => t.MissedFrames == 0))
         {
             bool inAnyZone = zones.Any(z =>
@@ -193,10 +222,9 @@ public sealed class VideoPipelineService(
                 HersheyFonts.HersheySimplex, 0.55, color, 2);
         }
 
-        // HUD bar
-        Cv2.Rectangle(canvas, new Point(8, 8), new Point(250, 38), new Scalar(15, 15, 20), -1);
-        Cv2.PutText(canvas, $"ZoneGuard | {fps:0.0} FPS", new Point(16, 29),
-            HersheyFonts.HersheySimplex, 0.6, new Scalar(255, 255, 255), 1);
+        Cv2.Rectangle(canvas, new Point(8, 8), new Point(470, 38), new Scalar(15, 15, 20), -1);
+        Cv2.PutText(canvas, $"ZoneGuard | Mbatha's TechSolutions | {fps:0.0} FPS", new Point(16, 29),
+            HersheyFonts.HersheySimplex, 0.55, new Scalar(255, 255, 255), 1);
     }
 
     private static string SaveBreachSnapshot(

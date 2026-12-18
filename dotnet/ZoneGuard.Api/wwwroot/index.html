@@ -1,0 +1,1704 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZoneGuard — By Mbatha's TechSolutions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <style>
+        :root {
+            --bg-base: #060913;
+            --bg-surface: #0d1322;
+            --bg-elevated: #131c31;
+            --bg-input: #090e1a;
+            --border: rgba(148, 163, 184, 0.14);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.18);
+            --ok: #10b981;
+            --ok-bg: rgba(16, 185, 129, 0.14);
+            --warn: #f59e0b;
+            --warn-bg: rgba(245, 158, 11, 0.14);
+            --crit: #ef4444;
+            --crit-bg: rgba(239, 68, 68, 0.16);
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 7px;
+            --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 36%), radial-gradient(circle at 88% 10%, rgba(239, 68, 68, 0.06), transparent 32%), var(--bg-base);
+            color: var(--text-primary);
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .mono {
+            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Top Navigation Bar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 24px;
+            background: rgba(6, 9, 19, 0.82);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-tag {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: var(--accent-glow);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+        }
+
+        .brand-sub {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .brand-byline {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-left: 2px;
+        }
+
+            .brand-byline strong {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        .app-footer {
+            margin-top: 24px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+            .app-footer strong {
+                color: var(--text-secondary);
+                font-weight: 600;
+            }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .source-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+            .status-pill.ok {
+                background: var(--ok-bg);
+                color: var(--ok);
+                border-color: rgba(16, 185, 129, 0.3);
+            }
+
+            .status-pill.warn {
+                background: var(--warn-bg);
+                color: var(--warn);
+                border-color: rgba(245, 158, 11, 0.3);
+            }
+
+            .status-pill.crit {
+                background: var(--crit-bg);
+                color: var(--crit);
+                border-color: rgba(239, 68, 68, 0.3);
+            }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            position: relative;
+        }
+
+        .status-pill.ok .pulse-dot::after,
+        .rec-dot::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.45;
+            animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+            75%, 100% {
+                transform: scale(2.1);
+                opacity: 0;
+            }
+        }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 8px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+            .icon-btn:hover {
+                color: var(--text-primary);
+                border-color: var(--border-strong);
+                background: var(--bg-elevated);
+            }
+
+            .icon-btn.active {
+                color: var(--accent);
+                border-color: rgba(56, 189, 248, 0.4);
+                background: var(--accent-glow);
+            }
+
+        /* Main Container */
+        .container {
+            max-width: 1540px;
+            margin: 0 auto;
+            padding: 20px 24px 32px;
+        }
+
+        /* KPI Strip */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 960px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 540px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            box-shadow: var(--shadow-card);
+            transition: border-color 0.2s ease;
+        }
+
+            .kpi-card.alert-hot {
+                border-color: rgba(239, 68, 68, 0.45);
+                background: linear-gradient(145deg, rgba(239, 68, 68, 0.08), var(--bg-surface) 60%);
+            }
+
+        .kpi-label {
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-top: 6px;
+            line-height: 1.1;
+        }
+
+        .kpi-sub {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .kpi-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--accent);
+        }
+
+        .kpi-card.alert-hot .kpi-icon {
+            background: var(--crit-bg);
+            color: var(--crit);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        /* Main Workspace Grid */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.85fr) minmax(350px, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1120px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(19, 28, 49, 0.45);
+            flex-wrap: wrap;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-body {
+            padding: 16px 18px;
+        }
+
+        /* Video Stage */
+        .video-stage {
+            position: relative;
+            width: 100%;
+            background: #02040a;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            line-height: 0;
+            min-height: 280px;
+        }
+
+            .video-stage img {
+                width: 100%;
+                height: auto;
+                display: block;
+                user-select: none;
+                -webkit-user-drag: none;
+            }
+
+            .video-stage canvas {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                cursor: crosshair;
+            }
+
+        .stage-overlay-top {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .stage-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: rgba(6, 9, 19, 0.72);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: #f8fafc;
+            line-height: 1.2;
+        }
+
+        .rec-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--crit);
+            color: var(--crit);
+            position: relative;
+        }
+
+        /* Zone Builder Controls */
+        .builder-box {
+            margin-top: 16px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+        }
+
+        .builder-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 0.7fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        @media (max-width: 760px) {
+            .builder-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.71rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            font-size: 0.84rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+            input:focus, select:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px var(--accent-glow);
+            }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+            .btn:hover:not(:disabled) {
+                border-color: var(--border-strong);
+                background: #1a2640;
+            }
+
+            .btn:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #0ea5e9, #0284c7);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+        }
+
+            .btn-primary:hover:not(:disabled) {
+                background: linear-gradient(180deg, #38bdf8, #0284c7);
+            }
+
+        .btn-danger-ghost {
+            background: transparent;
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+        }
+
+            .btn-danger-ghost:hover {
+                background: var(--crit-bg);
+                border-color: var(--crit);
+                color: #fecaca;
+            }
+
+        .class-selector {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-top: 12px;
+            padding-top: 11px;
+            border-top: 1px solid var(--border);
+        }
+
+        .class-selector-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+
+        .class-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            cursor: pointer;
+            user-select: none;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            transition: all 0.15s ease;
+        }
+
+            .class-chip input {
+                display: none;
+            }
+
+            .class-chip.checked {
+                background: var(--accent-glow);
+                border-color: rgba(56, 189, 248, 0.45);
+                color: #e0f2fe;
+            }
+
+        .draft-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(6, 9, 19, 0.55);
+            border: 1px dashed var(--border-strong);
+            font-size: 0.79rem;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        /* Active Zones List */
+        .section-subhead {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 18px 0 10px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .zone-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+        }
+
+        .zone-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 11px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .zone-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .zone-name {
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: var(--text-primary);
+        }
+
+        .type-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 5px;
+        }
+
+            .type-badge.Polygon {
+                background: var(--crit-bg);
+                color: #fca5a5;
+            }
+
+            .type-badge.Tripwire {
+                background: var(--warn-bg);
+                color: #fcd34d;
+            }
+
+        .zone-meta {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Breach Feed Panel */
+        .filter-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(9, 14, 26, 0.5);
+            flex-wrap: wrap;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-input);
+            padding: 3px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+            .tab-btn.active {
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+            }
+
+        .breach-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px 16px;
+            max-height: 760px;
+            overflow-y: auto;
+        }
+
+            .breach-list::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .breach-list::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .breach-list::-webkit-scrollbar-thumb {
+                background: rgba(148, 163, 184, 0.2);
+                border-radius: 999px;
+            }
+
+        .breach-card {
+            display: grid;
+            grid-template-columns: 82px 1fr;
+            gap: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--crit);
+            border-radius: var(--radius-md);
+            padding: 10px;
+            transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.2s ease;
+            animation: slideIn 0.22s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .breach-card:hover {
+            border-color: var(--border-strong);
+        }
+
+        .breach-card.Tripwire {
+            border-left-color: var(--warn);
+        }
+
+        .breach-card.acked {
+            opacity: 0.52;
+            border-left-color: var(--text-muted);
+        }
+
+        .thumb-wrap {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #02040a;
+            border: 1px solid var(--border);
+            cursor: zoom-in;
+            flex-shrink: 0;
+        }
+
+            .thumb-wrap img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+                transition: transform 0.2s ease;
+            }
+
+            .thumb-wrap:hover img {
+                transform: scale(1.06);
+            }
+
+        .breach-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .breach-zone {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+
+        .breach-time {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .breach-detail {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .pill-mini {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.71rem;
+            font-weight: 600;
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--text-primary);
+        }
+
+        .breach-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ack-btn {
+            padding: 4px 9px;
+            border-radius: 6px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--accent);
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+            .ack-btn:hover {
+                background: rgba(56, 189, 248, 0.22);
+            }
+
+        .acked-tag {
+            font-size: 0.71rem;
+            color: var(--ok);
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--text-muted);
+            font-size: 0.84rem;
+        }
+
+        /* Evidence Lightbox Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(2, 6, 18, 0.78);
+            backdrop-filter: blur(6px);
+            display: none;
+            place-items: center;
+            padding: 20px;
+        }
+
+            .modal-backdrop.open {
+                display: grid;
+            }
+
+        .modal-card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+        }
+
+        .modal-img-box {
+            background: #02040a;
+            display: grid;
+            place-items: center;
+            max-height: 380px;
+            overflow: hidden;
+            border-bottom: 1px solid var(--border);
+        }
+
+            .modal-img-box img {
+                max-width: 100%;
+                max-height: 380px;
+                object-fit: contain;
+            }
+
+        .modal-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            padding: 16px 18px;
+            font-size: 0.82rem;
+        }
+
+        .meta-cell span {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 18px;
+            border-top: 1px solid var(--border);
+            background: rgba(19, 28, 49, 0.45);
+        }
+
+        /* Toast Notification */
+        .toast-stack {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            pointer-events: auto;
+            background: rgba(13, 19, 34, 0.96);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            border-left: 4px solid var(--crit);
+            border-radius: 10px;
+            padding: 11px 14px;
+            min-width: 280px;
+            max-width: 360px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+            font-size: 0.81rem;
+            animation: slideIn 0.2s ease-out;
+        }
+
+            .toast.Tripwire {
+                border-color: rgba(245, 158, 11, 0.45);
+                border-left-color: var(--warn);
+            }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <circle cx="12" cy="11" r="3" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="brand-title">
+                    ZoneGuard
+                    <span class="brand-byline">By <strong>Mbatha's TechSolutions</strong></span>
+                    <span class="brand-tag">YOLO26 &bull; ONNX</span>
+                </h1>
+                <div class="brand-sub">Real-Time Perimeter Intrusion &amp; Tripwire Command Console</div>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <div class="source-pill" id="sourcePill" title="Active video source">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                </svg>
+                <span id="sourceLabel">Connecting to stream...</span>
+            </div>
+
+            <button id="soundToggle" class="icon-btn" onclick="toggleSound()" title="Toggle alert audio chime">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+                <span id="soundLabel">Sound Off</span>
+            </button>
+
+            <span id="connStatus" class="status-pill warn">
+                <span class="pulse-dot"></span>
+                <span>Connecting</span>
+            </span>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- KPI Telemetry Strip -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-label">Inference Rate</div>
+                    <div class="kpi-value mono"><span id="fpsVal">0.0</span> <span style="font-size:0.95rem; color:var(--text-secondary);">FPS</span></div>
+                    <div class="kpi-sub">Native C# ONNX Runtime</div>
+                </div>
+                <div class="kpi-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-label">Active Tracks</div>
+                    <div class="kpi-value mono" id="tracksVal">0</div>
+                    <div class="kpi-sub">Persistent IoU object IDs</div>
+                </div>
+                <div class="kpi-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-label">Armed Zones</div>
+                    <div class="kpi-value mono" id="zoneCountVal">0</div>
+                    <div class="kpi-sub" id="zoneBreakdown">0 polygons &bull; 0 tripwires</div>
+                </div>
+                <div class="kpi-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 22 8.5 18 21 6 21 2 8.5 12 2"></polygon>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="kpi-card" id="breachKpiCard">
+                <div>
+                    <div class="kpi-label">Unacknowledged Breaches</div>
+                    <div class="kpi-value mono" id="unreadCountVal">0</div>
+                    <div class="kpi-sub" id="totalBreachSub">0 logged in current window</div>
+                </div>
+                <div class="kpi-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary Workspace -->
+        <section class="workspace">
+            <!-- Left: Live Camera & Interactive Zone Editor -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                        Live Camera Feed &amp; Zone Designer
+                    </h2>
+                    <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen video stage">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <polyline points="9 21 3 21 3 15"></polyline>
+                            <line x1="21" y1="3" x2="14" y2="10"></line>
+                            <line x1="3" y1="21" x2="10" y2="14"></line>
+                        </svg>
+                        Fullscreen
+                    </button>
+                </div>
+
+                <div class="panel-body">
+                    <div class="video-stage" id="videoStage">
+                        <div class="stage-overlay-top">
+                            <span class="stage-chip">
+                                <span class="rec-dot"></span>
+                                LIVE ANALYTICS
+                            </span>
+                            <span class="stage-chip mono" id="stageFpsBadge">0.0 FPS</span>
+                        </div>
+                        <img id="liveFeed" src="/api/stream/live" alt="Live Annotated Video Stream" />
+                        <canvas id="drawCanvas"></canvas>
+                    </div>
+
+                    <div class="builder-box">
+                        <div class="builder-grid">
+                            <div class="field">
+                                <label for="zoneName">Zone Name</label>
+                                <input id="zoneName" type="text" placeholder="e.g. Forklift Lane" value="Loading Bay" />
+                            </div>
+
+                            <div class="field">
+                                <label for="zoneType">Geometry Mode</label>
+                                <select id="zoneType" onchange="onZoneTypeChange()">
+                                    <option value="Polygon">Polygon Area (3+ pts)</option>
+                                    <option value="Tripwire">Tripwire Line (2 pts)</option>
+                                </select>
+                            </div>
+
+                            <div class="field" id="dwellField">
+                                <label for="dwellSec">Min Dwell (s)</label>
+                                <input id="dwellSec" type="number" step="0.5" min="0" value="1.5" />
+                            </div>
+
+                            <div class="btn-row">
+                                <button class="btn btn-primary" onclick="saveDraftZone()">Add Zone</button>
+                            </div>
+                        </div>
+
+                        <div class="class-selector" id="classSelector">
+                            <span class="class-selector-label">Watch Targets:</span>
+                            <label class="class-chip checked"><input type="checkbox" value="person" checked />Person</label>
+                            <label class="class-chip checked"><input type="checkbox" value="car" checked />Car</label>
+                            <label class="class-chip checked"><input type="checkbox" value="truck" checked />Truck</label>
+                            <label class="class-chip checked"><input type="checkbox" value="bus" checked />Bus</label>
+                            <label class="class-chip"><input type="checkbox" value="motorcycle" />Motorcycle</label>
+                            <label class="class-chip"><input type="checkbox" value="bicycle" />Bicycle</label>
+                        </div>
+
+                        <div class="draft-bar">
+                            <span id="draftHint">Click directly on the video feed above to place points for a new danger zone.</span>
+                            <div class="btn-row">
+                                <button class="btn" style="padding:5px 10px; font-size:0.75rem;" onclick="undoLastPoint()">Undo Point</button>
+                                <button class="btn" style="padding:5px 10px; font-size:0.75rem;" onclick="clearDraft()">Clear Draft</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-subhead">
+                        <span>Active Enforced Zones</span>
+                        <span class="mono" style="color:var(--text-muted);" id="zonesSavedNote">Synced with SQL Server</span>
+                    </div>
+                    <div class="zone-list" id="zoneList"></div>
+                </div>
+            </div>
+
+            <!-- Right: Live Breach Evidence Feed -->
+            <aside class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--crit)" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        Breach Evidence Feed
+                    </h2>
+                    <button class="icon-btn" id="ackAllBtn" onclick="ackAllVisible()" style="font-size:0.74rem; padding:4px 9px;">
+                        Acknowledge All
+                    </button>
+                </div>
+
+                <div class="filter-bar">
+                    <div class="tabs" id="filterTabs">
+                        <button class="tab-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+                        <button class="tab-btn" data-filter="unread" onclick="setFilter('unread', this)">Unread</button>
+                        <button class="tab-btn" data-filter="Polygon" onclick="setFilter('Polygon', this)">Polygons</button>
+                        <button class="tab-btn" data-filter="Tripwire" onclick="setFilter('Tripwire', this)">Tripwires</button>
+                    </div>
+                </div>
+
+                <div class="breach-list" id="breachList">
+                    <div class="empty-state">Waiting for breach telemetry...</div>
+                </div>
+            </aside>
+        </section>
+
+        <footer class="app-footer">
+            <div><strong>ZoneGuard</strong> &bull; By <strong>Mbatha's TechSolutions</strong></div>
+            <div class="mono">.NET 10 &bull; ONNX Runtime (YOLO26) &bull; SignalR &bull; SQL Server</div>
+        </footer>
+    </main>
+
+    <!-- Evidence Lightbox Modal -->
+    <div class="modal-backdrop" id="evidenceModal" onclick="if(event.target === this) closeModal()">
+        <div class="modal-card">
+            <div class="panel-header">
+                <h3 class="panel-title" id="modalTitle">Breach Evidence Snapshot</h3>
+                <button class="icon-btn" onclick="closeModal()">Close</button>
+            </div>
+            <div class="modal-img-box">
+                <img id="modalImg" src="" alt="Full breach snapshot" />
+            </div>
+            <div class="modal-meta-grid" id="modalMeta"></div>
+            <div class="modal-actions">
+                <a id="modalRawLink" class="btn" href="#" target="_blank" rel="noopener">Open Image</a>
+                <button id="modalAckBtn" class="btn btn-primary" onclick="ackModalBreach()">Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Toast Container -->
+    <div class="toast-stack" id="toastStack"></div>
+
+    <script>
+        let activeZones = [];
+        let breaches = [];
+        let activeFilter = "all";
+        let draftPoints = [];
+        let cursorPos = null;
+        let soundEnabled = false;
+        let selectedModalBreachId = null;
+        let audioCtx = null;
+
+        const img = document.getElementById("liveFeed");
+        const canvas = document.getElementById("drawCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Target class chip toggle styling
+        document.querySelectorAll("#classSelector .class-chip").forEach(chip => {
+            const cb = chip.querySelector("input");
+            cb.addEventListener("change", () => chip.classList.toggle("checked", cb.checked));
+        });
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function syncCanvasSize() {
+            canvas.width = img.clientWidth || 640;
+            canvas.height = img.clientHeight || 360;
+            renderDraft();
+        }
+
+        new ResizeObserver(syncCanvasSize).observe(img);
+        img.addEventListener("load", syncCanvasSize);
+
+        function getNormalizedCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return null;
+            return {
+                x: Number(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)).toFixed(4)),
+                y: Number(Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)).toFixed(4))
+            };
+        }
+
+        canvas.addEventListener("mousemove", (e) => {
+            cursorPos = getNormalizedCoords(e);
+            if (draftPoints.length > 0) renderDraft();
+        });
+
+        canvas.addEventListener("mouseleave", () => {
+            cursorPos = null;
+            if (draftPoints.length > 0) renderDraft();
+        });
+
+        canvas.addEventListener("click", (e) => {
+            const pt = getNormalizedCoords(e);
+            if (!pt) return;
+
+            const type = document.getElementById("zoneType").value;
+            if (type === "Tripwire" && draftPoints.length >= 2) {
+                draftPoints = [];
+            }
+
+            draftPoints.push(pt);
+            renderDraft();
+        });
+
+        function onZoneTypeChange() {
+            const type = document.getElementById("zoneType").value;
+            document.getElementById("dwellSec").disabled = (type === "Tripwire");
+            if (type === "Tripwire" && draftPoints.length > 2) {
+                draftPoints = draftPoints.slice(0, 2);
+            }
+            renderDraft();
+        }
+
+        function undoLastPoint() {
+            draftPoints.pop();
+            renderDraft();
+        }
+
+        function clearDraft() {
+            draftPoints = [];
+            renderDraft();
+        }
+
+        function renderDraft() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const hint = document.getElementById("draftHint");
+            const type = document.getElementById("zoneType").value;
+
+            if (draftPoints.length === 0) {
+                hint.textContent = type === "Tripwire"
+                    ? "Click 2 points directly on the video feed to draw a tripwire line."
+                    : "Click 3 or more points directly on the video feed to trace a restricted polygon.";
+                return;
+            }
+
+            const needed = type === "Tripwire" ? "2 points required" : "3+ points required";
+            hint.textContent = `Draft ${type}: ${draftPoints.length} point(s) placed (${needed}). Click "Add Zone" to enforce live.`;
+
+            const strokeColor = type === "Tripwire" ? "#facc15" : "#38bdf8";
+            ctx.strokeStyle = strokeColor;
+            ctx.fillStyle = type === "Tripwire" ? "rgba(250, 204, 21, 0.14)" : "rgba(56, 189, 248, 0.22)";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([]);
+
+            ctx.beginPath();
+            draftPoints.forEach((p, idx) => {
+                const px = p.x * canvas.width;
+                const py = p.y * canvas.height;
+                if (idx === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            });
+
+            if (type === "Polygon" && draftPoints.length >= 3) {
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.stroke();
+
+            // Rubber-band preview line to live mouse cursor
+            const canAddMore = type === "Polygon" || draftPoints.length < 2;
+            if (cursorPos && canAddMore) {
+                const last = draftPoints[draftPoints.length - 1];
+                ctx.save();
+                ctx.setLineDash([6, 5]);
+                ctx.strokeStyle = "rgba(241, 245, 249, 0.7)";
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(last.x * canvas.width, last.y * canvas.height);
+                ctx.lineTo(cursorPos.x * canvas.width, cursorPos.y * canvas.height);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Draw vertex handles with index numbers
+            draftPoints.forEach((p, i) => {
+                const px = p.x * canvas.width;
+                const py = p.y * canvas.height;
+                ctx.fillStyle = "#060913";
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(px, py, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "600 10px JetBrains Mono, monospace";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(String(i + 1), px, py + 0.5);
+            });
+        }
+
+        async function saveDraftZone() {
+            const name = document.getElementById("zoneName").value.trim() || "Custom Zone";
+            const type = document.getElementById("zoneType").value;
+            const minDwell = Number(document.getElementById("dwellSec").value) || 0;
+            const selectedClasses = Array.from(document.querySelectorAll("#classSelector input:checked")).map(cb => cb.value);
+
+            if (type === "Polygon" && draftPoints.length < 3) {
+                showToast("Zone Validation", "Place at least 3 points on the video to create a polygon zone.", "Tripwire");
+                return;
+            }
+            if (type === "Tripwire" && draftPoints.length !== 2) {
+                showToast("Zone Validation", "Place exactly 2 points on the video to create a tripwire line.", "Tripwire");
+                return;
+            }
+            if (selectedClasses.length === 0) {
+                showToast("Zone Validation", "Select at least one target object class to monitor.", "Tripwire");
+                return;
+            }
+
+            const newZone = {
+                id: `zone-${Date.now()}`,
+                name,
+                type,
+                points: draftPoints,
+                minDwellSeconds: type === "Polygon" ? minDwell : 0,
+                targetLabels: selectedClasses
+            };
+
+            activeZones.push(newZone);
+            await persistZones();
+            clearDraft();
+        }
+
+        async function deleteZone(id) {
+            activeZones = activeZones.filter(z => z.id !== id);
+            await persistZones();
+        }
+
+        async function persistZones() {
+            const note = document.getElementById("zonesSavedNote");
+            note.textContent = "Saving...";
+            const res = await fetch("/api/stream/zones", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(activeZones)
+            });
+            if (res.ok) {
+                renderZoneList();
+                note.textContent = "Synced with SQL Server";
+            } else {
+                note.textContent = "Save failed";
+            }
+        }
+
+        function renderZoneList() {
+            const container = document.getElementById("zoneList");
+            const polyCount = activeZones.filter(z => z.type === "Polygon").length;
+            const wireCount = activeZones.filter(z => z.type === "Tripwire").length;
+
+            document.getElementById("zoneCountVal").textContent = activeZones.length;
+            document.getElementById("zoneBreakdown").textContent = `${polyCount} polygon${polyCount === 1 ? "" : "s"} • ${wireCount} tripwire${wireCount === 1 ? "" : "s"}`;
+
+            if (activeZones.length === 0) {
+                container.innerHTML = `<div class="empty-state" style="grid-column:1/-1; padding:18px;">No active zones configured. Click on the video above to create one.</div>`;
+                return;
+            }
+
+            container.innerHTML = activeZones.map(z => {
+                const targets = (z.targetLabels && z.targetLabels.length) ? z.targetLabels.join(", ") : "all targets";
+                const dwellMeta = z.type === "Polygon" ? `<span>Dwell &ge; ${z.minDwellSeconds}s</span>` : `<span>Instant crossing</span>`;
+                return `
+              <div class="zone-card">
+                <div class="zone-card-top">
+                  <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    <span class="type-badge ${escapeHtml(z.type)}">${escapeHtml(z.type)}</span>
+                    <span class="zone-name" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(z.name)}</span>
+                  </div>
+                  <button class="btn btn-danger-ghost" onclick="deleteZone('${escapeHtml(z.id)}')">Remove</button>
+                </div>
+                <div class="zone-meta">
+                  <span class="mono">${z.points.length} pts</span>
+                  <span>&bull;</span>
+                  ${dwellMeta}
+                </div>
+                <div style="font-size:0.73rem; color:var(--text-muted);">Watching: ${escapeHtml(targets)}</div>
+              </div>`;
+            }).join("");
+        }
+
+        function setFilter(filter, btn) {
+            activeFilter = filter;
+            document.querySelectorAll("#filterTabs .tab-btn").forEach(b => b.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            renderBreaches();
+        }
+
+        function updateBreachKpis() {
+            const unread = breaches.filter(b => !b.isAcknowledged).length;
+            document.getElementById("unreadCountVal").textContent = unread;
+            document.getElementById("totalBreachSub").textContent = `${breaches.length} logged in current window`;
+            document.getElementById("breachKpiCard").classList.toggle("alert-hot", unread > 0);
+            document.getElementById("ackAllBtn").disabled = unread === 0;
+        }
+
+        function renderBreaches() {
+            updateBreachKpis();
+            const list = document.getElementById("breachList");
+
+            const filtered = breaches.filter(b => {
+                if (activeFilter === "unread") return !b.isAcknowledged;
+                if (activeFilter === "Polygon") return b.zoneType === "Polygon";
+                if (activeFilter === "Tripwire") return b.zoneType === "Tripwire";
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="empty-state">No breaches matching this filter.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(b => {
+                const time = new Date(b.timestampUtc).toLocaleTimeString();
+                const dwellText = b.zoneType === "Polygon"
+                    ? `Dwell ${Number(b.dwellSeconds).toFixed(1)}s`
+                    : "Tripwire crossed";
+
+                return `
+              <div class="breach-card ${escapeHtml(b.zoneType)} ${b.isAcknowledged ? "acked" : ""}">
+                <div class="thumb-wrap" onclick="openModal(${b.id})" title="Inspect breach snapshot">
+                  <img src="${escapeHtml(b.snapshotUrl)}" alt="Breach evidence" loading="lazy" />
+                </div>
+                <div>
+                  <div class="breach-head">
+                    <span class="breach-zone">${escapeHtml(b.zoneName)}</span>
+                    <span class="breach-time mono">${time}</span>
+                  </div>
+                  <div class="breach-detail">
+                    <span class="pill-mini mono">#${b.trackId}</span>
+                    <span>${escapeHtml(b.label)}</span>
+                    <span class="mono" style="color:var(--accent);">${(b.confidence * 100).toFixed(0)}%</span>
+                  </div>
+                  <div class="breach-footer">
+                    <span style="font-size:0.74rem; color:var(--text-muted);">${dwellText}</span>
+                    ${b.isAcknowledged
+                        ? `<span class="acked-tag">&#10003; Acknowledged</span>`
+                        : `<button class="ack-btn" onclick="ackBreach(${b.id})">Acknowledge</button>`}
+                  </div>
+                </div>
+              </div>`;
+            }).join("");
+        }
+
+        async function ackBreach(id) {
+            const res = await fetch(`/api/stream/breaches/${id}/acknowledge`, { method: "POST" });
+            if (!res.ok) return;
+            const target = breaches.find(b => b.id === id);
+            if (target) target.isAcknowledged = true;
+            renderBreaches();
+            if (selectedModalBreachId === id) {
+                document.getElementById("modalAckBtn").style.display = "none";
+            }
+        }
+
+        async function ackAllVisible() {
+            const targets = breaches.filter(b => !b.isAcknowledged);
+            await Promise.all(targets.map(b => fetch(`/api/stream/breaches/${b.id}/acknowledge`, { method: "POST" })));
+            targets.forEach(b => b.isAcknowledged = true);
+            renderBreaches();
+        }
+
+        function openModal(id) {
+            const b = breaches.find(x => x.id === id);
+            if (!b) return;
+            selectedModalBreachId = id;
+
+            document.getElementById("modalTitle").textContent = `${b.zoneName} — Track #${b.trackId}`;
+            document.getElementById("modalImg").src = b.snapshotUrl;
+            document.getElementById("modalRawLink").href = b.snapshotUrl;
+            document.getElementById("modalAckBtn").style.display = b.isAcknowledged ? "none" : "inline-flex";
+
+            document.getElementById("modalMeta").innerHTML = `
+            <div class="meta-cell"><span>Detected Target</span><strong>${escapeHtml(b.label)} (${(b.confidence * 100).toFixed(1)}%)</strong></div>
+            <div class="meta-cell"><span>Rule Triggered</span><strong>${escapeHtml(b.zoneType)}${b.zoneType === "Polygon" ? ` (${Number(b.dwellSeconds).toFixed(2)}s dwell)` : ""}</strong></div>
+            <div class="meta-cell"><span>Timestamp</span><strong class="mono">${new Date(b.timestampUtc).toLocaleString()}</strong></div>
+            <div class="meta-cell"><span>Foot Point (px)</span><strong class="mono">(${Math.round(b.locationX)}, ${Math.round(b.locationY)})</strong></div>
+          `;
+
+            document.getElementById("evidenceModal").classList.add("open");
+        }
+
+        function closeModal() {
+            document.getElementById("evidenceModal").classList.remove("open");
+            selectedModalBreachId = null;
+        }
+
+        async function ackModalBreach() {
+            if (selectedModalBreachId !== null) {
+                await ackBreach(selectedModalBreachId);
+                closeModal();
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeModal();
+        });
+
+        function toggleFullscreen() {
+            const stage = document.getElementById("videoStage");
+            if (!document.fullscreenElement) {
+                stage.requestFullscreen?.();
+            } else {
+                document.exitFullscreen?.();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById("soundToggle");
+            btn.classList.toggle("active", soundEnabled);
+            document.getElementById("soundLabel").textContent = soundEnabled ? "Sound On" : "Sound Off";
+            if (soundEnabled) playChime();
+        }
+
+        function playChime() {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(620, audioCtx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.18);
+            } catch {
+                // Ignore browser autoplay restrictions
+            }
+        }
+
+        function showToast(title, message, type = "Polygon") {
+            const stack = document.getElementById("toastStack");
+            const el = document.createElement("div");
+            el.className = `toast ${escapeHtml(type)}`;
+            el.innerHTML = `<div style="font-weight:700; margin-bottom:2px;">${escapeHtml(title)}</div><div style="color:var(--text-secondary);">${escapeHtml(message)}</div>`;
+            stack.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = "0";
+                el.style.transition = "opacity 0.25s ease";
+                setTimeout(() => el.remove(), 260);
+            }, 3600);
+        }
+
+        function updateConnectionBadge(state, text) {
+            const el = document.getElementById("connStatus");
+            el.className = `status-pill ${state}`;
+            el.innerHTML = `<span class="pulse-dot"></span><span>${text}</span>`;
+        }
+
+        async function loadInitialState() {
+            const res = await fetch("/api/stream/status");
+            if (!res.ok) return;
+            const data = await res.json();
+
+            document.getElementById("sourceLabel").textContent = data.status || "Live stream";
+            document.getElementById("fpsVal").textContent = Number(data.fps).toFixed(1);
+            document.getElementById("stageFpsBadge").textContent = `${Number(data.fps).toFixed(1)} FPS`;
+            document.getElementById("tracksVal").textContent = data.activeTracks;
+
+            activeZones = data.zones || [];
+            renderZoneList();
+
+            breaches = data.recentBreaches || [];
+            renderBreaches();
+        }
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/breaches")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("BreachDetected", (b) => {
+            breaches.unshift(b);
+            if (breaches.length > 50) breaches.pop();
+            renderBreaches();
+            showToast(
+                `${b.zoneName} Breach`,
+                `Track #${b.trackId} (${b.label}) — ${b.zoneType === "Polygon" ? `dwell ${Number(b.dwellSeconds).toFixed(1)}s` : "tripwire crossed"}`,
+                b.zoneType
+            );
+            if (soundEnabled) playChime();
+        });
+
+        connection.on("TelemetryUpdated", (t) => {
+            const fpsText = Number(t.fps).toFixed(1);
+            document.getElementById("fpsVal").textContent = fpsText;
+            document.getElementById("stageFpsBadge").textContent = `${fpsText} FPS`;
+            document.getElementById("tracksVal").textContent = t.activeTracks;
+            if (t.status) document.getElementById("sourceLabel").textContent = t.status;
+        });
+
+        connection.onreconnecting(() => updateConnectionBadge("warn", "Reconnecting"));
+        connection.onreconnected(() => updateConnectionBadge("ok", "Live SignalR"));
+
+        (async () => {
+            await loadInitialState();
+            try {
+                await connection.start();
+                updateConnectionBadge("ok", "Live SignalR");
+            } catch {
+                updateConnectionBadge("crit", "Disconnected");
+            }
+        })();
+    </script>
+</body>
+</html>
