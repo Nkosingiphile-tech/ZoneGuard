@@ -5,10 +5,14 @@
 *.user
 
 # Python
-python-export/.venv/
+**/.venv/
 **/__pycache__/
 *.pt
+python-export/bus.jpg
 
-# Runtime media / snapshots
-snapshots/*.jpg
-snapshots/*.mp4
+# Runtime media & generated breach snapshots
+**/snapshots/*.jpg
+**/snapshots/*.png
+*.mp4
+*.avi
+*.mkv

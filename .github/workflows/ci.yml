@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  dotnet-build-and-test:
+    name: .NET 10 Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore, Build, and Test
+        run: |
+          SLN=$(find . -maxdepth 3 \( -name "*.slnx" -o -name "*.sln" \) | head -n 1)
+          if [ -z "$SLN" ]; then
+            echo "No .sln or .slnx file found in repository."
+            ls -la
+            exit 1
+          fi
+          echo "Using solution: $SLN"
+          dotnet restore "$SLN"
+          dotnet build "$SLN" --configuration Release --no-restore
+          dotnet test "$SLN" --configuration Release --no-build --verbosity normal
+
+  python-export-check:
+    name: Python Export Script Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify Python syntax
+        run: |
+          SCRIPTS=$(find . -maxdepth 3 -name "*.py" -not -path "*/.venv/*")
+          if [ -z "$SCRIPTS" ]; then
+            echo "No Python scripts found to check."
+            exit 0
+          fi
+          python -m py_compile $SCRIPTS
+          echo "Python syntax check passed for: $SCRIPTS"
