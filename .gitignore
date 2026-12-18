@@ -1,0 +1,14 @@
+# .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+
+# Python
+python-export/.venv/
+**/__pycache__/
+*.pt
+
+# Runtime media / snapshots
+snapshots/*.jpg
+snapshots/*.mp4

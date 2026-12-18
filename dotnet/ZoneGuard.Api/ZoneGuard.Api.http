@@ -1,0 +1,6 @@
+@ZoneGuard.Api_HostAddress = http://localhost:5031
+
+GET {{ZoneGuard.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

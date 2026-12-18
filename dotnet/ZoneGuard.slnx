@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ZoneGuard.Api/ZoneGuard.Api.csproj" />
+  <Project Path="ZoneGuard.Core/ZoneGuard.Core.csproj" />
+  <Project Path="ZoneGuard.Tests/ZoneGuard.Tests.csproj" />
+</Solution>
